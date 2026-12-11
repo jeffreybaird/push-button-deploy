@@ -22,13 +22,13 @@ expect_failure bundle exec rspec spec/requests/failing_spec.rb
 grep -q '1 failure' "$WORK/output"
 rm spec/requests/failing_spec.rb
 cp "$ROOT/test/fixtures/rails/negative/undefined.feature" features/undefined.feature
-expect_failure bundle exec cucumber --strict features/undefined.feature
-grep -qi undefined "$WORK/output"
+expect_failure bundle exec cucumber features/undefined.feature
+grep -Fq '1 step (1 undefined)' "$WORK/output"
 rm features/undefined.feature
 cp "$ROOT/test/fixtures/rails/negative/pending.feature" features/pending.feature
 cp "$ROOT/test/fixtures/rails/negative/pending_steps.rb" features/step_definitions/pending_steps.rb
-expect_failure bundle exec cucumber --strict features/pending.feature
-grep -qi pending "$WORK/output"
+expect_failure bundle exec cucumber features/pending.feature
+grep -Fq '1 step (1 pending)' "$WORK/output"
 rm features/pending.feature features/step_definitions/pending_steps.rb
 cp "$ROOT/test/fixtures/rails/negative/lint.rb" app/lint.rb
 expect_failure bundle exec rubocop app/lint.rb
@@ -46,7 +46,7 @@ rm -rf coverage
 mkdir -p lib
 cp "$ROOT/test/fixtures/rails/negative/uncovered.rb" lib/uncovered.rb
 bundle exec rspec
-bundle exec cucumber --strict
+bundle exec cucumber
 expect_failure bundle exec ruby script/coverage.rb
 grep -qi 'coverage.*below\|below.*coverage' "$WORK/output"
 echo 'RSpec, strict Cucumber, RuboCop, missing coverage and uncovered-source negative gates passed'

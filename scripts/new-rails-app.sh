@@ -33,7 +33,8 @@ gem "resolv", "~> 0.3.2"
 group :development, :test do
   gem "bundler-audit", "~> 0.9", require: false
   gem "capybara", "~> 3.40", require: false
-  gem "cucumber-rails", "~> 4.1", require: false
+  gem "cucumber", "~> 12.0", ">= 12.0.1", require: false
+  gem "cucumber-rails", "~> 4.2", require: false
   gem "database_cleaner-active_record", "~> 2.2", require: false
   gem "rspec-rails", "~> 8.0", require: false
   gem "rubocop", "~> 1.91", require: false
@@ -267,7 +268,7 @@ rm -rf coverage
 bundle exec rails db:prepare
 bundle exec rubocop
 bundle exec rspec
-bundle exec cucumber --strict
+bundle exec cucumber
 bundle exec ruby script/coverage.rb
 bundle exec bundler-audit check --update
 SCAFFOLD
@@ -625,10 +626,7 @@ abort "Both fresh RSpec and Cucumber coverage results are required" unless resul
 
 SimpleCov.collate results do
   enable_coverage :branch
-  track_files "{app,lib}/**/*.rb"
-  add_filter do |source|
-    !source.filename.start_with?("#{SimpleCov.root}/app/", "#{SimpleCov.root}/lib/")
-  end
+  cover "{app,lib}/**/*.rb"
   minimum_coverage line: 100, branch: 100
 end
 SCAFFOLD
@@ -948,12 +946,9 @@ require "simplecov"
 
 SimpleCov.start do
   enable_coverage :branch
-  track_files "{app,lib}/**/*.rb"
+  cover "{app,lib}/**/*.rb"
   command_name ENV.fetch("COVERAGE_SUITE")
   coverage_dir "coverage/#{ENV.fetch("COVERAGE_SUITE")}"
-  add_filter do |source|
-    !source.filename.start_with?("#{SimpleCov.root}/app/", "#{SimpleCov.root}/lib/")
-  end
   finalize_merge false
 end
 SCAFFOLD

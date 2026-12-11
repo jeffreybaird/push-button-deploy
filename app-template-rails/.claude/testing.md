@@ -11,7 +11,7 @@ connection overrides and stale coverage, prepares the database, then executes:
 ```sh
 bundle exec rubocop
 bundle exec rspec
-bundle exec cucumber --strict
+bundle exec cucumber
 bundle exec ruby script/coverage.rb
 bundle exec bundler-audit check --update
 ```
@@ -20,8 +20,8 @@ Every command must pass. The coverage gate collates exactly the two fresh suite
 results and enforces **100% line and 100% branch coverage** across all Ruby files
 in `app/` and `lib/`, including files neither suite loaded. Missing results fail.
 Do not lower thresholds, exclude application files, ignore branches, suppress
-cops, or reuse old results to get green. Undefined and pending Cucumber steps
-fail strict execution. No examples is a failing RSpec run.
+cops, or reuse old results to get green. Cucumber 12 fails on undefined and
+pending steps by default. No examples is a failing RSpec run.
 
 Before committing, safely autocorrect owned files with
 `bundle exec rubocop --autocorrect <owned paths>`, then rerun `bin/check`.
@@ -60,9 +60,10 @@ records cannot be viewed or changed, including forged identifiers.
 Follow `.docs/agent-workflow.md#pull-request-test-evidence` for every PR. Include
 the relevant Cucumber feature paths and scenario names with readable Gherkin,
 scenario content or actual executed scenario output; names or links alone are
-insufficient. Run `bundle exec rspec <relevant spec paths> --format documentation`
-and include its actual command, output and results. Report failures, skipped and
-pending examples honestly; never invent output. Use expandable details for long
+insufficient. Run `bundle exec cucumber` for Rails scenario output. Run
+`bundle exec rspec <relevant spec paths> --format documentation` and
+include its actual command, output and results. Report failures, skipped and
+pending examples honestly. Never invent output. Use expandable details for long
 output. Still run the full required `bin/check` gate and report its result.
 
 Fresh Rails projects require both suites; missing mandatory tooling is a defect,

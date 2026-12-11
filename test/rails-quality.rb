@@ -58,7 +58,7 @@ Dir.mktmpdir('rails-check') do |dir|
     test "$*" != "$FAIL_GATE" || exit 17
   SH
   File.chmod(0755, File.join(mockbin, 'bundle'))
-  expected = ['exec rails db:prepare', 'exec rubocop', 'exec rspec', 'exec cucumber --strict', 'exec ruby script/coverage.rb', 'exec bundler-audit check --update']
+  expected = ['exec rails db:prepare', 'exec rubocop', 'exec rspec', 'exec cucumber', 'exec ruby script/coverage.rb', 'exec bundler-audit check --update']
   ([''] + expected).each do |failure|
     events = File.join(dir, 'events')
     FileUtils.rm_f(events)

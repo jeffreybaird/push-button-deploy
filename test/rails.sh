@@ -31,12 +31,16 @@ configuration = ([File.join(root, 'config/database.yml')] + Dir[File.join(root, 
 abort 'Rails SQLite must explicitly select WAL for Litestream' unless configuration.match?(/journal_mode/i) && configuration.match?(/\bwal\b/i)
 RUBY
 grep -q '/health' "$APP_DIR/config/routes.rb"
+grep -Fq 'gem "cucumber", "~> 12.0", ">= 12.0.1", require: false' "$APP_DIR/Gemfile" \
+  || fail 'generated Rails Gemfile must require Cucumber 12.0.1 or later in the 12.x series'
+grep -Fq 'gem "cucumber-rails", "~> 4.2", require: false' "$APP_DIR/Gemfile" \
+  || fail 'generated Rails Gemfile must require cucumber-rails with Cucumber 12 support'
 while IFS= read -r -d '' fixture; do
   relative="${fixture#"$ROOT/test/fixtures/rails/conventions/"}"
   cmp "$fixture" "$APP_DIR/$relative"
 done < <(find "$ROOT/test/fixtures/rails/conventions" -type f -print0)
 [ -x "$APP_DIR/bin/check" ]
-for dependency in rspec-rails cucumber-rails capybara simplecov rubocop rubocop-rails rubocop-rspec bundler-audit; do
+for dependency in rspec-rails capybara simplecov rubocop rubocop-rails rubocop-rspec bundler-audit; do
   grep -q "\"$dependency\"" "$APP_DIR/Gemfile" || fail "missing generated dependency $dependency"
 done
 # The offline tool suite supports macOS system Ruby, which may predate Rails'
