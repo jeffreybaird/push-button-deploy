@@ -105,8 +105,8 @@ existing app, or change its selections, use `configure`:
 
 Framework values follow the app generators. Web templates are available for
 `phoenix`, `sinatra`, `rails`, `zola`, and `react`; CLI frameworks are `escript`, `ruby-cli`,
-`bash-cli`, and `ts-cli`, and the library framework is `mix`. CLI and library
-apps receive generic project
+`bash-cli`, and `ts-cli`, and the library framework is `mix`. Use `--app-type macos --framework rust-macos`
+for Rust Mac apps. All three droplet-free types receive generic project
 entry points and the shared workflow with language-appropriate ownership policy.
 Use explicit `escript`, `mix`, or `ruby-cli` for those apps: inference treats
 `config/application.rb` as Rails before checking `Gemfile` as Sinatra;

@@ -52,7 +52,7 @@ contains() { case " $1 " in *" $2 "*) return 0 ;; *) return 1 ;; esac; }
 for provider in github gitea; do
   for spec in 'service phoenix elixir' 'service sinatra ruby' 'service rails ruby' 'service zola static' \
               'cli escript elixir' 'cli ruby-cli ruby' 'cli bash-cli bash' \
-              'cli ts-cli typescript' 'library mix elixir'; do
+              'cli ts-cli typescript' 'library mix elixir' 'macos rust-macos rust'; do
     (
       read -r APP_TYPE FRAMEWORK LANGUAGE <<< "$spec"
       GIT_PROVIDER="$provider"; DATABASE_BACKEND=postgres; ENABLE_STAGING=true
@@ -125,4 +125,8 @@ grep -q 'preflight: OK' "$WORK/entry-output"
 assert_not grep -q 'never-log' "$WORK/entry-output"
 assert_not grep -q 'never-log' "$WORK/tool/bootstrap.log"
 [ ! -d "$WORK/app" ]
+PATH="$WORK/bin:$PATH" TF_PLUGIN_CACHE_DIR="$WORK/cache" \
+  bash "$WORK/tool/bootstrap.sh" --check --macos rust "$WORK/desk-notes" > "$WORK/entry-output" 2>&1
+grep -q 'preflight: OK.*macos/rust-macos, rust' "$WORK/entry-output"
+[ ! -e "$WORK/desk-notes" ]
 echo 'config checks passed'

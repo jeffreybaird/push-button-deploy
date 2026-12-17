@@ -2,38 +2,86 @@
 
 [← Docs index](index.md) · push-button-deploy
 
-`service`, `cli` and `library` — the three shapes an app can take, and how to
-select one.
+Choose a web service, CLI, library or native Mac app.
 
-## The three types
+## The four types
 
 The **app type** is the *shape* of the thing being built, and therefore what
 infrastructure it needs. The **language** is what it is written in, within that
 shape. Each stack also has a **framework** name — `sinatra`,
 `ruby-cli`, `zola` — which is what `FRAMEWORK` takes.
 
-| | `--service` (default) | `--cli` | `--no-droplet` (alias `--library`) |
-|---|---|---|---|
-| What it is | a web app served over HTTPS | a command-line program | a reusable package |
-| Languages | `elixir`, `ruby`, `static`, `typescript` | `elixir`, `ruby`, `bash`, `typescript` | `elixir` |
-| Frameworks | `phoenix`, `sinatra`, `rails`, `zola`, `react` | `escript`, `ruby-cli`, `bash-cli`, `ts-cli` | `mix` |
-| Droplet, DNS, TLS | yes | **none** | **none** |
-| Database | `postgres` / `sqlite` / none | **none** | **none** |
-| Container registry | yes (except `zola` and `react`) | **none** | **none** |
-| PR staging | GitHub dynamic services only; one shared slot per app | **none** | **none** |
-| Credentials needed | DO + DNSimple + Spaces + SSH | **code host only** | **code host only** |
-| Local tools | service tools in [Prerequisites](prerequisites.md), plus `mix` for Phoenix | `git`, `curl`, Python 3.11+, `gh` or `jq` | same as CLI |
-| Pipeline | `deploy.yml` | `ci.yml` | `ci.yml` |
-| The bootstrap ends when | `https://<domain>` answers | CI goes green | CI goes green |
-| Teardown | owned infrastructure and image repository; tenant scope is smaller | optional remote-repo deletion | optional remote-repo deletion |
+| | `--service` (default) | `--cli` | `--no-droplet` (alias `--library`) | `--macos` |
+|---|---|---|---|---|
+| What it is | a web app served over HTTPS | a command-line program | a reusable package | a native macOS app |
+| Languages | `elixir`, `ruby`, `static`, `typescript` | `elixir`, `ruby`, `bash`, `typescript` | `elixir` | `rust` |
+| Frameworks | `phoenix`, `sinatra`, `rails`, `zola`, `react` | `escript`, `ruby-cli`, `bash-cli`, `ts-cli` | `mix` | `rust-macos` |
+| Droplet, DNS, TLS | yes | **none** | **none** | **none** |
+| Database | `postgres` / `sqlite` / none | **none** | **none** | **none** |
+| Container registry | yes (except `zola` and `react`) | **none** | **none** | **none** |
+| PR staging | GitHub dynamic services only; one shared slot per app | **none** | **none** | **none** |
+| Credentials needed | DO + DNSimple + Spaces + SSH | **code host only** | **code host only** | **code host only** |
+| Local tools | service tools in [Prerequisites](prerequisites.md), plus `mix` for Phoenix | `git`, `curl`, Python 3.11+, `gh` or `jq` | same as CLI | same as CLI for generation |
+| Pipeline | `deploy.yml` | `ci.yml` | `ci.yml` | `ci.yml` |
+| The bootstrap ends when | `https://<domain>` answers | CI goes green | CI goes green | CI uploads a zipped `.app` and goes green |
+| Teardown | owned infrastructure and image repository; tenant scope is smaller | optional remote-repo deletion | optional remote-repo deletion | optional remote-repo deletion |
 
 Workflows live under `.github/workflows/` or `.gitea/workflows/` for the chosen
 provider. Every stack gets the managed [agent-doc lifecycle](claude-docs.md).
 
-The droplet-free types (`cli`, `library`) are a genuinely smaller run: eight
+The droplet-free types (`cli`, `library`, `macos`) are a genuinely smaller run: eight
 steps instead of sixteen, no Terraform, no `doctl`, no SSH, and preflight asks
 for the code host and nothing else. You can stand up a CLI on a laptop that has
 never heard of DigitalOcean.
+
+## Build a Rust app for macOS
+
+Run this from the Push Button Deploy checkout to create a Cargo project, push
+it to a new repository and wait for a build.
+
+```bash
+./bootstrap.sh --macos rust ~/src/desk-notes
+```
+
+Start the directory name with a lowercase letter. Use lowercase letters and
+digits, with hyphens or underscores between words. Avoid Cargo's output
+directory names `build`, `deps`, `examples` and `incremental`.
+Bootstrap needs Python 3.11+ and the
+usual [code-host tools](prerequisites.md#droplet-free-runs-need-far-less).
+Only the build needs a Mac. The CI run tests the project and archives the
+app with `ditto` so the executable retains its permissions. Download
+`macos.zip` from the GitHub Actions run or find it inside the `macos-app`
+artifact on Gitea.
+
+To try the starter locally without creating a repository, run the following
+on a Mac with Xcode Command Line Tools and stable Rust installed.
+
+```bash
+./scripts/new-rust-macos.sh ~/src/desk-notes
+cd ~/src/desk-notes
+cargo test --locked
+bash scripts/build-macos.sh
+open dist/desk-notes.app
+```
+
+The starter opens a native AppKit dialog. The build targets the Mac's
+architecture and uses an ad hoc signature for development. Public distribution
+requires separate Developer ID signing and notarization. Gatekeeper may block
+a downloaded development build.
+
+You can run bootstrap on the locally generated project later. Bootstrap checks
+`Cargo.toml`, `src/main.rs` and `scripts/build-macos.sh` before adopting an existing
+project. It preserves your source and build script, refreshes the selected
+provider's `ci.yml` and stages local changes. Review your edits before running it.
+
+GitHub uses [`macos-latest`](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
+For Gitea, register a dedicated Mac runner with the
+[`macos:host` label](https://docs.gitea.com/runner/labels/), rustup,
+Xcode Command Line Tools and Node.js for JavaScript actions. Use a current
+Gitea runner with [artifact action support](https://docs.gitea.com/runner/cache/#artifacts)
+enabled and its cache server reachable from the job.
+Limit it to trusted repositories because jobs run directly on the Mac.
+The generated Gitea workflow skips pull requests.
 
 ## Selecting a type
 
@@ -41,8 +89,7 @@ There are four ways to pick, resolved in this precedence order.
 
 ### 1. A type flag
 
-`--service`, `--cli` and `--library` select the type directly. `--cli` and
-`--service` also take the language on the same token:
+Each type flag accepts a language as a separate argument or with `=`.
 
 ```bash
 ./bootstrap.sh --cli ruby ~/src/mytool     # or --cli=ruby, or --cli --lang ruby
@@ -72,7 +119,7 @@ explicitly with `FRAMEWORK=rails`; `LANGUAGE=ruby` may accompany that choice.
 this is, it provisions no droplet."
 
 - On its own it builds the default droplet-free type — a `library`.
-- Alongside `--cli` it is already satisfied and does nothing.
+- Alongside `--cli` or `--macos` it is already satisfied and does nothing.
 - Against `--service` it **fails** rather than half-applying:
 
 ```
@@ -80,7 +127,7 @@ $ ./bootstrap.sh --no-droplet --service
 bootstrap: --no-droplet conflicts with app type 'service' (a web app on its own droplet, ...).
        A 'service' is served from a droplet — there is no droplet-free variant of it.
        Drop the type flag (--no-droplet on its own builds a library), or name a
-       droplet-free type: --cli, --library
+       droplet-free type: --cli, --library, --macos
 ```
 
 "Deploy my Phoenix app without a server" and "build me a library instead" are
@@ -108,6 +155,7 @@ What are you building?
   *1) service    a web app on its own droplet, served over HTTPS
    2) cli        a command-line program — built, tested and packaged by CI
    3) library    a reusable package — built and tested by CI
+   4) macos      a native macOS app — tested and packaged on a Mac by CI
 choice [service]: 2
 
 Which language?
@@ -132,6 +180,7 @@ database, staging and tenancy — and can also tailor the
 - **Shipping a command people run?** You want a `cli`. Pick the language on the
   `--cli` flag; every stack ships real argument parsing (`--flag value`,
   `--help`, `--version`, exit codes) over its language's standard option parser.
+- **Building a desktop app for a Mac?** Use [`--macos rust`](#build-a-rust-app-for-macos).
 - **Publishing a reusable package?** You want a `library` (`--no-droplet`).
   Today that is `mix`, an Elixir library.
 

@@ -12,6 +12,8 @@
 #                                      # repo + CI, no droplet and no credentials
 #   ./bootstrap.sh --no-droplet [app_dir]
 #                                      # build a reusable package the same way
+#   ./bootstrap.sh --macos rust [app_dir]
+#                                      # test and package a native Rust app in CI
 #   ./bootstrap.sh --interactive       # -i: prompt for every choice, then deploy
 #   ./bootstrap.sh --help              # the full type + language list
 #
@@ -25,6 +27,7 @@
 #                        executable; nothing is provisioned and nothing served.
 #   --no-droplet         a reusable package (alias: --library). CI tests and
 #                        builds it; nothing is provisioned and nothing served.
+#   --macos              a native desktop app. CI builds a zipped .app on macOS.
 #
 # ...and a LANGUAGE within the type — the second axis, and the one that matters
 # most for a CLI, whose stacks differ only by it:
@@ -77,12 +80,12 @@
 # existing app is used as-is.
 #
 # Optional config (env, with defaults):
-#   APP_TYPE          'service' (default), 'cli' or 'library' — the same choice
+#   APP_TYPE          'service' (default), 'cli', 'library' or 'macos' — the same choice
 #                     the flags above make, for a .env. See scripts/app-types.sh.
 #   LANGUAGE          the language within the app type — the same choice --lang
 #                     and `--cli <lang>` make. service: 'elixir' (default),
 #                     'ruby', 'static' or 'typescript'. cli: 'elixir' (default), 'ruby',
-#                     'bash' or 'typescript'. library: 'elixir'.
+#                     'bash' or 'typescript'. library: 'elixir'. macos: 'rust'.
 #   FRAMEWORK         the stack within the app type, by its own name rather than
 #                     its language; unique across types, so naming one alone also
 #                     picks the type. service: 'phoenix' (default), 'sinatra',
@@ -90,7 +93,7 @@
 #                     DATABASE_BACKEND=sqlite; 'zola' and 'react' are STATIC apps with no
 #                     database at all (DATABASE_BACKEND=none) and no container
 #                     image. cli: 'escript' (default), 'ruby-cli', 'bash-cli' or
-#                     'ts-cli'. library: 'mix'. Everything outside 'service' is
+#                     'ts-cli'. library: 'mix'. macos: 'rust-macos'. Everything outside 'service' is
 #                     droplet-free with no data layer of any kind. Chosen once
 #                     per project.
 #   DATABASE_BACKEND  'sqlite' (default) provisions no DB — the app keeps a
@@ -565,7 +568,8 @@ interactive() {
   [ -n "${INTERACTIVE_DOCS_CUSTOMIZED:-}" ] \
     && printf '    claude docs customized (see the prompts above)\n' >&2
   printf '\n' >&2
-  [ "$(ask_yesno "Proceed?" y)" = true ] || fail "cancelled"
+  ask_yesno "Proceed?" y
+  [ "$REPLY_VALUE" = true ] || fail "cancelled"
 }
 
 usage() {
@@ -577,6 +581,7 @@ bootstrap.sh — stand up an app, its repo and its pipeline.
   ./bootstrap.sh ~/src/myapp             a Phoenix app on a droplet, over HTTPS
   ./bootstrap.sh --cli ruby ~/src/mytool a Ruby command-line program
   ./bootstrap.sh --no-droplet ~/src/mylib   a reusable package
+  ./bootstrap.sh --macos rust ~/src/notes   a Rust macOS app, packaged as a ZIP
 
 Options:
   --interactive, -i    prompt step by step for every choice below, then deploy.

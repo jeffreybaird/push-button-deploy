@@ -21,7 +21,10 @@ teardown_read_app_identity() {
   if [ -f "$APP_DIR/.app-type" ]; then APP_TYPE="$(tr -d '[:space:]' < "$APP_DIR/.app-type")"; fi
   [ -n "$(app_type_row "$APP_TYPE")" ] || fail "unknown app type '$APP_TYPE'"
   APP_NAME=""; STATIC=0
-  if [ -f "$APP_DIR/mix.exs" ]; then
+  if [ "$APP_TYPE" = macos ]; then
+    [ -f "$APP_DIR/Cargo.toml" ] || fail "missing Cargo.toml in macOS app"
+    APP_NAME="$(basename "$APP_DIR")"
+  elif [ -f "$APP_DIR/mix.exs" ]; then
     . "$SCRIPT_DIR/scripts/app-meta.sh"
     APP_NAME="$(app_name "$APP_DIR")"
   elif [ -f "$APP_DIR/Gemfile" ]; then

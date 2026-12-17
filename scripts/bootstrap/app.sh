@@ -19,7 +19,7 @@ ensure_app() {
   # entry point is named after the app (bash: bin/<name>).
   case "$sig" in *'<name>'*) sig="${sig%%<name>*}$(basename "$APP_DIR")${sig#*<name>}" ;; esac
   if [ -f "$APP_DIR/$sig" ]; then
-    if is_react; then validate_react_app "$APP_DIR"; fi
+    validate_existing_app "$APP_DIR"
     log "app: using existing $APP_DIR"
     return 0
   fi
@@ -335,7 +335,7 @@ install_pipeline_files() { # $1 app directory, $2 provider
 # supplied by wants_staging(); toolchain overrides remain optional environment.
 prepare_app() {
   local APP_DIR="$1" APP_TYPE="$2" FRAMEWORK="$3" DATABASE_BACKEND="$4" GIT_PROVIDER="$5"
-  if is_react; then validate_react_app "$APP_DIR"; fi
+  validate_existing_app "$APP_DIR"
   if is_rails; then
     # Validate essential deployment inputs before overwriting any pipeline files.
     local required
@@ -362,7 +362,13 @@ prepare_app() {
   fi
 }
 
-# Check adoption before installing any managed files. No npm scripts execute here.
-validate_react_app() {
-  python3 "$SCRIPT_DIR/scripts/validate-react-app.py" "$1" || fail "React deployment inputs are invalid (see docs/frameworks.md)"
+# Check adoption before installing managed files or pushing to the code host.
+# Inspect metadata only. Do not invoke package managers or app scripts.
+validate_existing_app() {
+  case "$FRAMEWORK" in
+    react)
+      python3 "$SCRIPT_DIR/scripts/validate-react-app.py" "$1" || fail "React deployment inputs are invalid (see docs/frameworks.md)" ;;
+    rust-macos)
+      python3 -I "$SCRIPT_DIR/scripts/validate-rust-macos.py" "$1" || fail "Invalid Rust macOS app (see docs/app-types.md)" ;;
+  esac
 }

@@ -45,7 +45,8 @@
 #
 APP_TYPE_TABLE='service|--service|yes|yes|deploy.yml|a web app on its own droplet, served over HTTPS
 cli|--cli|no|no|ci.yml|a command-line program — built, tested and packaged by CI
-library|--library|no|no|ci.yml|a reusable package — built and tested by CI'
+library|--library|no|no|ci.yml|a reusable package — built and tested by CI
+macos|--macos|no|no|ci.yml|a native macOS app — tested and packaged on a Mac by CI'
 
 # ---- the stack table ------------------------------------------------------------
 #
@@ -105,7 +106,8 @@ cli|escript|elixir|beam|mix.exs|new-mix-app.sh --escript|ci.escript.yml:ci.yml|o
 cli|ruby-cli|ruby|rb|Gemfile|new-ruby-cli.sh|ci.ruby-cli.yml:ci.yml|a gem-layout CLI on OptionParser, installable with gem install
 cli|bash-cli|bash|sh shell|bin/<name>|new-bash-cli.sh|ci.bash-cli.yml:ci.yml|a dependency-free shell CLI, shellcheck-clean
 cli|ts-cli|typescript|ts node js javascript|package.json|new-ts-cli.sh|ci.ts-cli.yml:ci.yml|a Node CLI on node:util parseArgs, installable with npm i -g
-library|mix|elixir|-|mix.exs|new-mix-app.sh --lib|ci.mix.yml:ci.yml|Elixir library (a plain mix project)'
+library|mix|elixir|-|mix.exs|new-mix-app.sh --lib|ci.mix.yml:ci.yml|Elixir library (a plain mix project)
+macos|rust-macos|rust|-|Cargo.toml|new-rust-macos.sh|ci.rust-macos.yml:ci.yml|Rust macOS app (.app bundle in a ZIP)'
 
 # ---- lookups --------------------------------------------------------------------
 # The type table is keyed on field 1. The stack table is keyed on the (type,

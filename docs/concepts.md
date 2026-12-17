@@ -12,8 +12,8 @@ a Ruby web app are different things written in the same language.
 
 - **App type** — the *shape* of the thing, and therefore what infrastructure it
   needs. A `service` is a long-running web app: it wants a droplet, DNS, TLS and
-  maybe a database. A `cli` or a `library` needs none of that — there is nothing
-  to serve, so there is no cloud infrastructure to provision. Code-host
+  maybe a database. The `cli`, `library` and `macos` types use CI without
+  provisioning cloud infrastructure. Code-host
   authentication and optional remote-repository deletion still apply.
 - **Framework** — the *stack* inside that shape: which scaffold generates the
   app, which file proves one already exists, and which CI workflows it gets. Each
@@ -24,7 +24,7 @@ droplet-free app is gated on a **capability** the type declares (`needs_droplet`
 `has_database`), never on a type name — so a stack added later walks the same
 paths an existing one already walks.
 
-See [App types](app-types.md) for the three types and how to select one, and
+See [App types](app-types.md) for the four types and how to select one, and
 [Frameworks](frameworks.md) for the service stacks in detail.
 
 ### The registry
@@ -45,6 +45,7 @@ them is that type's default. The current registry:
 | `service` | `phoenix` (Elixir), `sinatra` / `rails` (Ruby), `zola` (static) |
 | `cli` | `escript` (Elixir), `ruby-cli` (Ruby), `bash-cli` (bash), `ts-cli` (TypeScript) |
 | `library` | `mix` (Elixir) |
+| `macos` | `rust-macos` (Rust) |
 
 Framework names are unique across the whole table, which is what lets naming one
 alone also pick the type: `FRAMEWORK=zola` still means "a service". A bare

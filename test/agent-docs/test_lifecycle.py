@@ -64,7 +64,7 @@ class Lifecycle(unittest.TestCase):
     def test_every_framework_installs_both_native_roles_and_app_owned_guidance(self):
         for framework, app_type in [('phoenix', 'service'), ('sinatra', 'service'), ('rails', 'service'), ('zola', 'service'), ('react', 'service'),
                                     ('escript', 'cli'), ('ruby-cli', 'cli'), ('bash-cli', 'cli'),
-                                    ('ts-cli', 'cli'), ('mix', 'library')]:
+                                    ('ts-cli', 'cli'), ('mix', 'library'), ('rust-macos', 'macos')]:
             with self.subTest(framework=framework):
                 app = self.work / framework
                 app.mkdir()
@@ -498,6 +498,7 @@ ensure_app
                     'ruby-cli': ('lib/tool.rb', 'test/tool_test.rb'),
                     'bash-cli': ('bin/tool', 'test/tool.sh'),
                     'ts-cli': ('src/index.ts', 'test/index.test.ts'),
+                    'rust-macos': ('src/main.rs', 'tests/smoke.rs'),
                     'mix': ('lib/library.ex', 'test/library_test.exs')}
         for framework, (source, test) in examples.items():
             with self.subTest(framework=framework):
