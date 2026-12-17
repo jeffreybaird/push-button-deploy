@@ -30,7 +30,7 @@ Phoenix injection and the legacy guided docs frontend also use Perl for renderin
 
 ### Droplet-free runs need far less
 
-The table above is for a service. The droplet-free types — `--cli` and
+The table above is for a service. The droplet-free types — `--cli`, `--macos` and
 `--no-droplet` (see [App types](app-types.md)) — provision no infrastructure, so
 they need `git`, `curl`, Python 3.11 or newer for agent docs, and the code host's tool (`gh`, or `jq` for
 Gitea): no Terraform, no `doctl`, no SSH, and **no local runtime of the language
@@ -42,7 +42,7 @@ them.
 ## Accounts and credentials
 
 DigitalOcean and DNSimple setup is for services. Code-host authentication is
-required for services, CLIs, and libraries.
+required for all bootstrap runs. The standalone [Rust macOS generator](app-types.md#build-a-rust-app-for-macos) works offline.
 
 1. **DigitalOcean**
    - An API token with write access: *API → Tokens → Generate New Token*.
@@ -80,7 +80,7 @@ Equivalently, export them in your shell.
 
 ### Required (service only)
 
-None of these are needed for a droplet-free (`--cli`, `--no-droplet`) run.
+None of these are needed for a droplet-free (`--cli`, `--macos`, `--no-droplet`) run.
 
 | Variable | Required? | Purpose |
 |---|---|---|
@@ -108,9 +108,9 @@ export SPACES_SECRET_ACCESS_KEY="..."
 
 | Variable | Required? | Purpose |
 |---|---|---|
-| `FRAMEWORK` | no | `phoenix` (default), `sinatra`, `rails`, `zola` or `react`. Names the stack — and, being unique across app types, also picks the type. `sinatra` and `rails` are SQLite-only; `zola` and `react` are static apps with no database. Chosen once per project. See [Frameworks](frameworks.md). |
-| `LANGUAGE` | no | The language within the app type: service `elixir` (default) / `ruby` / `static` / `typescript`; cli `elixir` (default) / `ruby` / `bash` / `typescript`; library `elixir`. Same choice as `--lang`. |
-| `APP_TYPE` | no | `service` (default), `cli`, or `library`. `cli`/`library` provision nothing; better passed per-run as `--cli` / `--no-droplet`. See [App types](app-types.md). |
+| `FRAMEWORK` | no | `phoenix` (default), `sinatra`, `rails`, `zola` or `react` for services. Use `rust-macos` for Mac apps. Names the stack — and, being unique across app types, also picks the type. `sinatra` and `rails` are SQLite-only; `zola` and `react` are static apps with no database. Chosen once per project. See [Frameworks](frameworks.md). |
+| `LANGUAGE` | no | The language within the app type: service `elixir` (default) / `ruby` / `static` / `typescript`; cli `elixir` (default) / `ruby` / `bash` / `typescript`; library `elixir`, macos `rust`. Same choice as `--lang`. |
+| `APP_TYPE` | no | `service` (default), `cli`, `library` or `macos`. Only services provision infrastructure. See [App types](app-types.md). |
 | `DATABASE_BACKEND` | no | `sqlite` (default) or `postgres`. Chosen once at first apply; don't flip it. `sinatra` and `rails` force `sqlite`. See [Databases](databases.md). |
 | `PROJECT_NAME` | no | Infra naming (DB, VPC, tag). **Immutable after first apply** — the script guards it. |
 | `REGION` | no | DO region slug (`nyc3`). |
@@ -152,7 +152,7 @@ Before the first real run, dry-check the environment:
 It inspects the tools, credentials, and variables that the run you describe
 actually needs, then exits **naming the first gap** — a missing tool, an unset
 required variable, an absent credential — so you fix them one at a time. Pass the
-same flags you intend to use (`--cli`, `--no-droplet`, `GIT_PROVIDER=gitea`,
+same flags you intend to use (`--cli`, `--macos`, `--no-droplet`, `GIT_PROVIDER=gitea`,
 and so on): `--check` scopes its checks to that run, so a droplet-free check does
 not demand the DigitalOcean, DNSimple, or Spaces credentials. A clean `--check`
 means the real bootstrap has what it needs to start. This contacts the code host

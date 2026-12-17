@@ -19,7 +19,8 @@ BEGIN = '<!-- BEGIN MANAGED AGENT DOCS -->'
 END = '<!-- END MANAGED AGENT DOCS -->'
 TEMPLATES = {'phoenix': 'app-template', 'sinatra': 'app-template-ruby', 'rails': 'app-template-rails', 'zola': 'app-template-zola', 'react': 'app-template-react'}
 STACKS = {'phoenix': 'service', 'sinatra': 'service', 'rails': 'service', 'zola': 'service', 'react': 'service',
-          'escript': 'cli', 'ruby-cli': 'cli', 'bash-cli': 'cli', 'ts-cli': 'cli', 'mix': 'library'}
+          'escript': 'cli', 'ruby-cli': 'cli', 'bash-cli': 'cli', 'ts-cli': 'cli', 'mix': 'library',
+          'rust-macos': 'macos'}
 DEFAULT_SELECTION = {'skip_modules': [], 'skip_agents': [], 'hook': '', 'no_setup': False}
 JSON_CONFIGS = {'.claude/settings.json', '.codex/hooks.json'}
 
@@ -168,7 +169,7 @@ def policy_for(framework):
         'sinatra': ['rb', 'erb', 'js', 'css'], 'rails': ['rb', 'erb', 'js', 'css'], 'zola': ['html', 'css', 'scss', 'js'],
         'escript': ['ex', 'exs'], 'mix': ['ex', 'exs'], 'ruby-cli': ['rb'],
         'react': ['ts', 'tsx', 'js', 'jsx', 'css', 'html'],
-        'bash-cli': [], 'ts-cli': ['ts', 'js', 'mjs'],
+        'bash-cli': [], 'ts-cli': ['ts', 'js', 'mjs'], 'rust-macos': ['rs'],
     }[framework]
     source = common + [pattern for ext in extensions for pattern in ('*.' + ext, '**/*.' + ext)]
     if framework in ('sinatra', 'rails', 'ruby-cli'):
@@ -179,6 +180,8 @@ def policy_for(framework):
         source += ['bin/*', 'config.ru', 'Dockerfile', 'config/*.yml', 'config/**/*.yml']
     if framework in ('ts-cli', 'react'):
         source += ['package.json', 'package-lock.json', 'tsconfig*.json']
+    if framework == 'rust-macos':
+        source += ['Cargo.toml', 'Cargo.lock']
     if framework in ('sinatra', 'phoenix', 'escript', 'mix'):
         source += ['bin/check-features']
     tests = ['test/**', 'tests/**', 'spec/**', '**/*_test.py', '**/*_test.exs',
@@ -255,7 +258,7 @@ def owned_projection(rel, text, own_hooks, template_paths):
 def names_for(root, framework):
     name = root.name.replace('-', '_')
     module = ''.join(word[:1].upper() + word[1:] for word in name.split('_'))
-    if framework in ('zola', 'react'):
+    if framework in ('zola', 'react', 'rust-macos'):
         module = root.name.replace('_', ' ').replace('-', ' ').title()
         name = root.name
     elif framework in ('phoenix', 'escript', 'mix') and (root / 'mix.exs').is_file():

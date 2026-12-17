@@ -23,7 +23,7 @@ Stand up an app, its repo and its pipeline. `app_dir` defaults to `.`.
 | `--docs` | guided agent-doc configuration only — provisions nothing (delegates to `claude-docs.sh`) |
 | `--host <dir>` | tenant mode: deploy onto the droplet `<dir>`'s app already owns |
 | `--lang <language>` | which language, within the app type (also `--cli=ruby`, `--cli ruby`) |
-| `--service` / `--cli` / `--library` | pick the app type; each takes its language as `--cli ruby` or `--cli=ruby` |
+| `--service` / `--cli` / `--library` / `--macos` | pick the app type; each takes its language as `--cli ruby` or `--cli=ruby` |
 | `--no-droplet` | build something that provisions no droplet (a library on its own) |
 | `--help`, `-h` | usage, rendered from the app-type registry |
 
@@ -125,6 +125,7 @@ guide: [Gitea](gitea.md).
 | `inject-skill-docs.sh` | Phoenix: inject deps + Claude docs (runnable) |
 | `new-sinatra-app.sh` / `new-rails-app.sh` / `new-zola-site.sh` / `new-react-app.sh` | scaffold + inject docs for those frameworks |
 | `new-mix-app.sh` / `new-ruby-cli.sh` / `new-bash-cli.sh` / `new-ts-cli.sh` | CLI / library scaffolds |
+| `new-rust-macos.sh` | [Rust macOS scaffold and local bundle builder](app-types.md#build-a-rust-app-for-macos) |
 | `sync-infra.sh` | re-seed an app's `infra/` from the templates |
 | `ensure-db-tls.sh` / `ensure-release-task.sh` | Phoenix release prep helpers |
 | `verify-isolation.sh` | assert a destroy plan touches only disposable compute |

@@ -31,3 +31,10 @@ jobs:
         # /bin/bash exercises Apple's Bash 3.2 on macOS and Bash 5 on Linux.
         shell: /bin/bash --noprofile --norc -e -o pipefail {0}
         run: /bin/bash test/run.sh
+      - name: Build and unpack a Rust macOS app
+        if: runner.os == 'macOS'
+        env:
+          RUSTUP_TOOLCHAIN: stable
+        run: |
+          rustup toolchain install stable --profile minimal
+          bash test/macos-runtime/smoke.sh

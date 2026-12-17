@@ -1,0 +1,43 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    env:
+      RUSTUP_TOOLCHAIN: stable
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Update stable Rust
+        run: rustup toolchain install stable --profile minimal
+      - name: Test
+        run: |
+          if [ -f Cargo.lock ]; then cargo test --locked; else cargo test; fi
+      - name: Build and archive the app
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf dist
+          bash scripts/build-macos.sh
+          set -- dist/*.app
+          [[ "$#" -eq 1 && -d "$1" ]] || { echo "Expected one .app in dist" >&2; exit 1; }
+          plutil -lint "$1/Contents/Info.plist"
+          executable="$(plutil -extract CFBundleExecutable raw "$1/Contents/Info.plist")"
+          test -f "$1/Contents/MacOS/$executable"
+          test -x "$1/Contents/MacOS/$executable"
+          ditto -c -k --keepParent "$1" dist/macos.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: dist/macos.zip
+          if-no-files-found: error

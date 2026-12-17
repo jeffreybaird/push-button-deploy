@@ -1,8 +1,7 @@
 # push-button-deploy documentation
 
-One command takes you from an empty directory to a running app — a web service on
-its own HTTPS droplet, or a command-line program / library built and tested by
-CI. Services deploy pushes to `main`; CLI/library pipelines build and test them.
+One command creates a web service, CLI, library or Rust macOS app.
+Services deploy to an HTTPS droplet. The other app types build and test in CI.
 All app types receive managed agent guidance with a separate update lifecycle.
 
 This is the full guide. The [README](../README.md) is the short overview; start
@@ -24,7 +23,8 @@ there if you just want the pitch and a three-command quickstart.
 | Understand how it all fits together | [Concepts](concepts.md) |
 | Install the tools and set my credentials | [Prerequisites](prerequisites.md) |
 | Stand up my first app, step by step | [Quickstart](quickstart.md) |
-| Build a CLI or a library instead of a web app | [App types](app-types.md) |
+| Build a CLI or a library | [App types](app-types.md) |
+| Build a native Rust app for macOS | [Mac app quickstart](app-types.md#build-a-rust-app-for-macos) |
 | Choose Phoenix vs Sinatra vs Rails vs Zola | [Frameworks](frameworks.md) |
 | Choose SQLite vs Postgres | [Databases](databases.md) |
 | Get a staging environment on every pull request | [Staging](staging.md) |
@@ -42,7 +42,7 @@ there if you just want the pitch and a three-command quickstart.
 | [Concepts](concepts.md) | Architecture and mental model: app types × frameworks, the Terraform roots, blue/green, Caddy, lifecycle isolation |
 | [Prerequisites](prerequisites.md) | Required tools, accounts and credentials, the full `.env` reference, `--check` |
 | [Quickstart](quickstart.md) | A single service from empty directory to live HTTPS, step by step — plus a droplet-free quickstart |
-| [App types](app-types.md) | `service` / `cli` / `library`, the language↔framework table, and interactive selection |
+| [App types](app-types.md) | `service` / `cli` / `library` / `macos`, the language↔framework table, and interactive selection |
 | [Frameworks](frameworks.md) | Phoenix, Sinatra, Rails and Zola specifics — generation, CI gate, migrations, image/release |
 | [Databases](databases.md) | SQLite (Litestream) vs managed Postgres — tradeoffs and conversion caveats |
 | [Staging](staging.md) | Per-PR staging environments — how they work and how to turn them off |
@@ -76,5 +76,5 @@ those examples do not mean bootstrap has implemented every feature described.
   `<domain>` and the like are placeholders you replace.
 - Every how-to states its **goal**, the **commands**, **what happens**, and how
   to **verify** it worked.
-- "Service" means a web app on a droplet; "droplet-free" means a `--cli` or
+- "Service" means a web app on a droplet; "droplet-free" means a `--cli`, `--macos` or
   `--no-droplet` build that provisions no infrastructure.
