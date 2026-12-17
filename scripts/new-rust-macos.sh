@@ -35,5 +35,7 @@ for file in ('Cargo.toml', 'Cargo.lock', 'src/main.rs', 'scripts/build-macos.sh'
         output.write(text.replace('pbd-starter', name))
 (app / 'scripts/build-macos.sh').chmod(0o755)
 PY
-bash "$root/agent-docs.sh" update "$app" --framework rust-macos
+# shellcheck source=scripts/claude-docs.sh
+. "$root/scripts/claude-docs.sh"
+cd_install_managed_docs "$app" rust-macos
 printf 'Created %s. On a Mac, run cargo test and ./scripts/build-macos.sh in the app directory.\n' "$name"

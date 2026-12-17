@@ -17,7 +17,7 @@ MANIFEST = '.agent-docs-manifest.json'
 GUIDANCE = '.docs/project-guidance.md'
 BEGIN = '<!-- BEGIN MANAGED AGENT DOCS -->'
 END = '<!-- END MANAGED AGENT DOCS -->'
-TEMPLATES = {'phoenix': 'app-template', 'sinatra': 'app-template-ruby', 'rails': 'app-template-rails', 'zola': 'app-template-zola', 'react': 'app-template-react'}
+TEMPLATES = workflow.TEMPLATES
 STACKS = {'phoenix': 'service', 'sinatra': 'service', 'rails': 'service', 'zola': 'service', 'react': 'service',
           'escript': 'cli', 'ruby-cli': 'cli', 'bash-cli': 'cli', 'ts-cli': 'cli', 'mix': 'library',
           'rust-macos': 'macos'}
@@ -312,6 +312,8 @@ def plan(root, args):
             list(hook_entries({'hooks': hooks}))
         list(hook_entries({'hooks': old['template_hooks']}))
     framework = args.framework or old.get('framework')
+    if framework is None and (root / 'Cargo.toml').is_file() and (root / 'scripts/build-macos.sh').is_file():
+        framework = 'rust-macos'
     if framework is None:
         framework = next((fw for marker, fw in (('mix.exs', 'phoenix'), ('config/application.rb', 'rails'), ('Gemfile', 'sinatra'),
                                                 ('config.toml', 'zola'), ('package.json', 'ts-cli'))

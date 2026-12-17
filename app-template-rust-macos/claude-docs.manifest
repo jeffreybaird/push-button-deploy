@@ -1,0 +1,3 @@
+placeholders|MyApp|my_app
+optional|network-services.md|HTTP clients, retries and offline behavior
+optional|audio-capture.md|Microphone and system audio permissions, timing and device changes

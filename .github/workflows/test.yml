@@ -31,10 +31,13 @@ jobs:
         # /bin/bash exercises Apple's Bash 3.2 on macOS and Bash 5 on Linux.
         shell: /bin/bash --noprofile --norc -e -o pipefail {0}
         run: /bin/bash test/run.sh
-      - name: Build and unpack a Rust macOS app
+      - name: Check Rust safety and build and unpack a macOS app
         if: runner.os == 'macOS'
         env:
           RUSTUP_TOOLCHAIN: stable
         run: |
-          rustup toolchain install stable --profile minimal
+          rustup toolchain install stable --profile minimal --component rustfmt,clippy
+          cargo fmt --manifest-path app-rust-macos/Cargo.toml --all -- --check
+          cargo clippy --manifest-path app-rust-macos/Cargo.toml --workspace --all-targets --all-features --no-deps --locked -- -D warnings -F unsafe_code
+          bash test/macos-runtime/unsafe-code.sh
           bash test/macos-runtime/smoke.sh

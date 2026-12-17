@@ -347,7 +347,14 @@ prepare_app() {
   # Adopt unmanaged apps once. Subsequent document changes are an explicit
   # lifecycle operation, independent of deploying application code.
   if [ ! -e "$APP_DIR/.agent-docs-manifest.json" ]; then
-    bash "${PBD_ROOT:-$SCRIPT_DIR}/agent-docs.sh" update "$APP_DIR" --framework "$FRAMEWORK" --app-type "$APP_TYPE"
+    if [ "$FRAMEWORK" = rust-macos ]; then
+      # Standalone preparation can run without bootstrap's interactive helpers.
+      # shellcheck source=scripts/claude-docs.sh
+      declare -F cd_install_managed_docs >/dev/null || . "${PBD_ROOT:-$SCRIPT_DIR}/scripts/claude-docs.sh"
+      cd_install_managed_docs "$APP_DIR" "$FRAMEWORK" --app-type "$APP_TYPE"
+    else
+      bash "${PBD_ROOT:-$SCRIPT_DIR}/agent-docs.sh" update "$APP_DIR" --framework "$FRAMEWORK" --app-type "$APP_TYPE"
+    fi
   fi
   printf '%s\n' "$APP_TYPE" > "$APP_DIR/.app-type"
   if is_phoenix; then

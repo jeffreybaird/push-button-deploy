@@ -46,7 +46,8 @@ class Lifecycle(unittest.TestCase):
     def bundle(self):
         dest = self.work / 'relocated tool bundle'
         dest.mkdir()
-        for item in ('scripts', 'app-template', 'app-template-ruby', 'app-template-rails', 'app-template-zola', 'app-template-react'):
+        for item in ('scripts', 'app-template', 'app-template-ruby', 'app-template-rails',
+                     'app-template-zola', 'app-template-react', 'app-template-rust-macos'):
             shutil.copytree(ROOT / item, dest / item, ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
         for item in ROOT.glob('*.sh'):
             shutil.copy2(item, dest / item.name)
@@ -98,6 +99,88 @@ class Lifecycle(unittest.TestCase):
                 self.assertEqual(framework, manifest['framework'])
                 self.assertEqual('service' if framework == 'react' else 'cli', manifest['app_type'])
                 self.assertEqual('current', self.command('check', app=app)['status'])
+
+    def test_rust_macos_guides_survive_configuration_and_updates(self):
+        template = ROOT / 'app-template-rust-macos'
+        self.assertIn('.docs/rust-safety.md', (template / 'CLAUDE.md').read_text())
+        self.assertIn('optional|network-services.md|', (template / 'claude-docs.manifest').read_text())
+        bundle = self.bundle()
+        self.install('rust-macos', root=bundle)
+        local = self.app / '.docs/project-guidance.md'
+        local.write_text('Keep application preferences local.\n')
+        manifest = self.app / '.agent-docs-manifest.json'
+        initial = json.loads(manifest.read_text())
+        modules = sorted((template / '.docs').glob('*.md'))
+        guides = []
+        for module in modules:
+            path = '.docs/' + module.name
+            self.assertIn(path, initial['template_files'])
+            self.assertIn(path, initial['files'])
+            self.assertFalse((self.app / '.claude' / module.name).exists())
+            guides.append((self.app / path).read_text())
+        for entry in ('AGENTS.md', 'CLAUDE.md'):
+            guide = (self.app / entry).read_text()
+            for term in ('Rust', 'macOS', '.docs/rust-safety.md', '.docs/network-services.md'):
+                self.assertIn(term, guide)
+            guides.append(guide)
+        safety = (self.app / '.docs/rust-safety.md').read_text()
+        self.assertIn('forbid(unsafe_code)', safety)
+        self.assertIn('FFI', safety)
+        content = ' '.join('\n'.join(guides).split())
+        for term in ('AppKit', 'main thread', 'Result', 'Cargo.lock', 'cargo fmt',
+                     'cargo clippy', 'cargo test', 'scripts/build-macos.sh'):
+            self.assertIn(term, content)
+
+        self.command('configure', '--skip-module', 'network-services.md', root=bundle)
+        self.assertFalse((self.app / '.docs/network-services.md').exists())
+        for entry in ('AGENTS.md', 'CLAUDE.md'):
+            self.assertNotIn('.docs/network-services.md', (self.app / entry).read_text())
+            self.assertIn('.docs/rust-safety.md', (self.app / entry).read_text())
+        before = self.snapshot(mtimes=True)
+        self.command('configure', '--skip-module', 'rust-safety.md', root=bundle, expected=2)
+        self.command('update', root=bundle)
+        self.assertEqual(before, self.snapshot(mtimes=True))
+
+        source = bundle / template.name / '.docs/rust-safety.md'
+        source.write_text(source.read_text() + '\nUpdated safety rule.\n')
+        self.command('update', root=bundle)
+        self.assertIn('Updated safety rule.', (self.app / '.docs/rust-safety.md').read_text())
+        self.assertNotEqual(initial['installer']['source_commit'], json.loads(manifest.read_text())['installer']['source_commit'])
+        self.assertFalse((self.app / '.docs/network-services.md').exists())
+        self.command('configure', '--all', root=bundle)
+        self.assertTrue((self.app / '.docs/network-services.md').is_file())
+        self.assertEqual('Keep application preferences local.\n', local.read_text())
+        self.assertEqual('current', self.command('check', root=bundle)['status'])
+
+    def test_rust_macos_explicit_and_inferred_documentation(self):
+        for route in ('legacy-explicit', 'legacy-inferred', 'lifecycle-inferred'):
+            with self.subTest(route=route):
+                app = self.work / route / 'desk-notes'
+                app.mkdir(parents=True)
+                legacy = ['bash', str(ROOT / 'claude-docs.sh'), '--all']
+                if route.endswith('inferred'):
+                    (app / 'Cargo.toml').write_text('[package]\nname = "desk-notes"\nversion = "1.0.0"\n')
+                    before = self.snapshot(app)
+                    if route == 'legacy-inferred':
+                        result = subprocess.run([*legacy, app], cwd=self.work, env=ENV, capture_output=True)
+                        self.assertNotEqual(0, result.returncode)
+                    else:
+                        self.command('update', app=app, expected=2)
+                    self.assertEqual(before, self.snapshot(app))
+                    (app / 'scripts').mkdir()
+                    (app / 'scripts/build-macos.sh').write_text('#!/bin/bash\nexit 1\n')
+                else:
+                    legacy += ['--framework', 'rust-macos']
+                if route.startswith('legacy'):
+                    result = subprocess.run([*legacy, app], cwd=self.work, env=ENV, capture_output=True, text=True)
+                    self.assertEqual(0, result.returncode, result.stderr + result.stdout)
+                else:
+                    self.command('update', app=app)
+                self.assertEqual('current', self.command('check', app=app)['status'])
+                manifest = json.loads((app / '.agent-docs-manifest.json').read_text())
+                self.assertEqual('rust-macos', manifest['framework'])
+                for entry in ('AGENTS.md', 'CLAUDE.md'):
+                    self.assertIn('.docs/rust-safety.md', (app / entry).read_text())
 
     def test_rails_guidance_uses_rails_conventions(self):
         self.install('rails')

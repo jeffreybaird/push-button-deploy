@@ -13,6 +13,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 FRAMEWORKS = ('phoenix', 'sinatra', 'rails', 'react', 'zola')
 TEMPLATES = dict(zip(FRAMEWORKS, ('app-template', 'app-template-ruby', 'app-template-rails', 'app-template-react', 'app-template-zola')))
+TEMPLATES['rust-macos'] = 'app-template-rust-macos'
 
 REVIEWER_PR_EVIDENCE = (
     ' Every PR must include relevant Ruby Cucumber or Elixir Cucumberex scenario content or executed '
@@ -115,7 +116,7 @@ class CanonicalGuides(unittest.TestCase):
                 source.unlink()
 
     def test_fresh_all_frameworks_generate_only_canonical_shared_guides(self):
-        for framework in FRAMEWORKS:
+        for framework in TEMPLATES:
             with self.subTest(framework=framework):
                 app = self.work / framework
                 app.mkdir()
@@ -151,7 +152,7 @@ class CanonicalGuides(unittest.TestCase):
                         self.assertEqual(set(old_manifest), set(current_manifest))
                         self.assertEqual(old_manifest['version'], current_manifest['version'])
                         self.assertEqual('0.4.0', old_manifest['installer']['version'])
-                        self.assertEqual('0.5.2', current_manifest['installer']['version'])
+                        self.assertEqual('0.6.0', current_manifest['installer']['version'])
                         self.assertRegex(current_manifest['installer']['source_commit'], r'^[0-9a-f]{40,64}$')
                         self.assertEqual((set(old_manifest['sha256']) - {'.claude/testing.md'}) |
                                          {'.codex/hooks/hook_diagnostics.py', '.docs/hook-diagnostics.md', '.gitignore'},

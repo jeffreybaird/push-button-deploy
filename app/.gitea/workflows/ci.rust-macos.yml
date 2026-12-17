@@ -17,10 +17,18 @@ jobs:
         with:
           persist-credentials: false
       - name: Update stable Rust
-        run: rustup toolchain install stable --profile minimal
-      - name: Test
+        run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Lint workspace and forbid unsafe Rust
+        shell: bash
         run: |
-          if [ -f Cargo.lock ]; then cargo test --locked; else cargo test; fi
+          set -euo pipefail
+          # Adopted applications may not have committed a lockfile yet.
+          if [[ ! -e Cargo.lock && ! -L Cargo.lock ]]; then cargo generate-lockfile; fi
+          cargo clippy --workspace --all-targets --all-features --no-deps --locked -- -D warnings -F unsafe_code
+      - name: Test
+        run: cargo test --workspace --locked
       - name: Build and archive the app
         shell: bash
         run: |

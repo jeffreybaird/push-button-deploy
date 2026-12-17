@@ -9,7 +9,7 @@
 #
 # TEMPLATE ROOTS carry a `claude-docs.manifest` (see app-template/…) declaring
 # the placeholder pair, which modules are optional, which agents ship, and any
-# hook variant. Core = every .claude/*.md not marked optional. No manifest =>
+# hook variant. Core = every .docs/*.md or .claude/*.md not marked optional. No manifest =>
 # include everything, prompt for nothing.
 #
 # SELECTION uses SKIP lists: the default includes all template content in the
@@ -37,28 +37,36 @@ declare -F log  >/dev/null 2>&1 || log()  { printf '\033[32m==>\033[0m %s\n' "$*
 . "$CD_LIB_DIR/claude-docs/files.sh"
 . "$CD_LIB_DIR/claude-docs/render.sh"
 
+# Save guided choices on the first install. Subsequent runs use the manifest
+# until an explicit agent-docs configure changes the selection.
+cd_install_managed_docs() { # app_dir, framework, optional name or type flags
+  local adir="$1" framework="$2" module agent
+  shift 2
+  if [ -e "$adir/.agent-docs-manifest.json" ]; then
+    set -- update "$adir"
+  else
+    set -- update "$adir" --framework "$framework" "$@"
+    for module in ${CD_SKIP_MODULES:-}; do set -- "$@" --skip-module "$module"; done
+    for agent in ${CD_SKIP_AGENTS:-}; do set -- "$@" --skip-agent "$agent"; done
+    [ -z "${CD_HOOK:-}" ] || set -- "$@" --hook "$CD_HOOK"
+    [ -z "${CD_NO_SETUP:-}" ] || set -- "$@" --no-setup
+  fi
+  bash "$CD_ROOT/agent-docs.sh" "$@"
+}
+
 cd_inject() { # template_dir, app_dir, module_value, app_value
   local tdir="$1" adir="$2" modval="$3" appval="$4"
-  local framework="" module agent
+  local framework="" module
   case "$tdir" in
     "$CD_ROOT/app-template"|"$CD_LIB_DIR/../app-template") framework=phoenix ;;
     "$CD_ROOT/app-template-ruby"|"$CD_LIB_DIR/../app-template-ruby") framework=sinatra ;;
     "$CD_ROOT/app-template-rails"|"$CD_LIB_DIR/../app-template-rails") framework=rails ;;
     "$CD_ROOT/app-template-react"|"$CD_LIB_DIR/../app-template-react") framework=react ;;
+    "$CD_ROOT/app-template-rust-macos"|"$CD_LIB_DIR/../app-template-rust-macos") framework=rust-macos ;;
     "$CD_ROOT/app-template-zola"|"$CD_LIB_DIR/../app-template-zola") framework=zola ;;
   esac
   if [ -n "$framework" ]; then
-    # Existing lifecycle selections are authoritative. Configuration changes
-    # use agent-docs configure; legacy reruns cannot reset an app's choices.
-    set -- update "$adir"
-    if [ ! -e "$adir/.agent-docs-manifest.json" ]; then
-      set -- "$@" --framework "$framework" --module-name "$modval" --app-name "$appval"
-      for module in ${CD_SKIP_MODULES:-}; do set -- "$@" --skip-module "$module"; done
-      for agent in ${CD_SKIP_AGENTS:-}; do set -- "$@" --skip-agent "$agent"; done
-      [ -z "${CD_HOOK:-}" ] || set -- "$@" --hook "$CD_HOOK"
-      [ -z "${CD_NO_SETUP:-}" ] || set -- "$@" --no-setup
-    fi
-    bash "$CD_ROOT/agent-docs.sh" "$@"
+    cd_install_managed_docs "$adir" "$framework" --module-name "$modval" --app-name "$appval"
     return
   fi
   [ -n "$tdir" ] && [ -n "$adir" ] || fail "cd_inject: template_dir and app_dir required"
