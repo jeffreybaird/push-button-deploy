@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 #[cfg(all(not(target_os = "macos"), not(test)))]
 compile_error!("Building the AppKit application requires macOS.");
 

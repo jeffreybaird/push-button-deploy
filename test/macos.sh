@@ -35,9 +35,16 @@ for path in src/main.rs scripts/build-macos.sh Cargo.toml README.md .agent-docs-
 done
 python3 - "$APP_DIR" <<'PY'
 from pathlib import Path
-import sys, tomllib
+import re, sys, tomllib
 app = Path(sys.argv[1])
-assert tomllib.loads((app / 'Cargo.toml').read_text())['package']['name'] == app.name
+manifest = tomllib.loads((app / 'Cargo.toml').read_text())
+assert manifest['package']['name'] == app.name
+assert manifest['lints']['rust']['unsafe_code'] == 'forbid'
+assert re.search(r'^#!\[forbid\(unsafe_code\)\]', (app / 'src/main.rs').read_text(), re.M)
+for entry in ('AGENTS.md', 'CLAUDE.md'):
+    guide = (app / entry).read_text()
+    assert '.docs/rust-safety.md' in guide and '.docs/network-services.md' in guide
+    assert 'Desk Notes' in guide or 'desk-notes' in guide
 rust = '\n'.join(p.read_text() for d in ['src', 'tests'] for p in (app / d).rglob('*.rs'))
 assert '#[test]' in rust, 'missing Cargo tests'
 assert any(api in rust for api in ('AppKit', 'NSWindow', 'NSApplication', 'NSAlert', 'CFUserNotification', 'run_native')), 'missing native UI'

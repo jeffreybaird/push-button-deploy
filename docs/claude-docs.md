@@ -3,7 +3,7 @@
 [← Docs index](index.md) · push-button-deploy
 
 `push-button-deploy` generates an app's agent guidance and manages its future
-updates. New services, CLIs, and libraries receive the shared workflow for both
+updates. New services, CLIs, libraries and Mac apps receive the shared workflow for both
 Codex and Claude. Framework modules, starter profiles, and setup hooks are
 included where the selected template supplies them.
 
@@ -105,9 +105,8 @@ existing app, or change its selections, use `configure`:
 
 Framework values follow the app generators. Web templates are available for
 `phoenix`, `sinatra`, `rails`, `zola`, and `react`; CLI frameworks are `escript`, `ruby-cli`,
-`bash-cli`, and `ts-cli`, and the library framework is `mix`. Use `--app-type macos --framework rust-macos`
-for Rust Mac apps. All three droplet-free types receive generic project
-entry points and the shared workflow with language-appropriate ownership policy.
+`bash-cli`, and `ts-cli`, and the library framework is `mix`. CLIs and libraries
+receive generic entry points. Rust Mac apps use a separate native template.
 Use explicit `escript`, `mix`, or `ruby-cli` for those apps: inference treats
 `config/application.rb` as Rails before checking `Gemfile` as Sinatra;
 `mix.exs` identifies Phoenix. `package.json` declaring React and React DOM infers `react`; other packages infer `ts-cli`;
@@ -134,6 +133,35 @@ they no longer provide an independent overwrite path. Bootstrap safely adopts an
 its local guidance and settings. It does not refresh docs in an already-managed
 app; use the maintenance commands for those updates. `bootstrap.sh --check`
 remains read-only.
+
+## Rust macOS guidance
+
+Fresh `--macos rust` projects get the [Rust macOS template](../app-template-rust-macos/CLAUDE.md).
+Both entry points use the same guides under `.docs/`. The installer recognizes
+`Cargo.toml` together with `scripts/build-macos.sh`. For a new documentation
+installation with a different layout, specify `--framework rust-macos`.
+The examples assume the directory, Cargo binary and bundle share the same
+name. For a custom layout, check the actual target and bundle paths before
+running the examples and record any differences in `.docs/project-guidance.md`.
+
+To upgrade a Mac app that already has managed guidance, preview the changes
+from this checkout. The preview exits with status 1 when an update is available.
+
+```sh
+./agent-docs.sh diff ~/src/desk-notes
+./agent-docs.sh update ~/src/desk-notes
+./agent-docs.sh check ~/src/desk-notes
+```
+
+Keep local rules in `.docs/project-guidance.md`. The core guides include safe
+Rust, AppKit, accessibility, privacy, testing and distribution. The two optional
+guides describe features that the starter does not implement. For example,
+to keep audio guidance and omit networking, run
+`./agent-docs.sh configure ~/src/desk-notes --skip-module network-services.md`.
+The safety guide is always installed.
+
+Updating guidance leaves application source, Cargo settings and CI workflows
+alone. See [Rust build checks](app-types.md#rust-build-checks) for earlier apps.
 
 ## What belongs to the app
 

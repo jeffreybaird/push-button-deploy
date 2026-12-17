@@ -1,6 +1,7 @@
 #!/usr/bin/env ruby
 # Parse the actual workflows installed by bootstrap, including job dependencies.
 require 'yaml'
+require 'shellwords'
 
 root = File.expand_path('..', __dir__)
 {'github' => 'macos-latest', 'gitea' => 'macos'}.each do |provider, runner|
@@ -23,7 +24,19 @@ root = File.expand_path('..', __dir__)
     abort "#{provider}: bundle must be archived before upload"
   end
   tests = gate.split('scripts/build-macos.sh').first
-  Array(job['needs']).each { |id| tests += jobs.fetch(id).fetch('steps').map { |s| s['run'] }.join("\n") }
+  Array(job['needs']).each { |id| tests = jobs.fetch(id).fetch('steps').map { |s| s['run'] }.join("\n") + "\n" + tests }
   abort "#{provider}: missing Cargo test gate" unless tests.match?(/cargo test\b/)
+  checks = tests.split(/cargo test\b/).first.gsub(/\\\n/, ' ').lines.reject { |line| line.strip.start_with?('#') }.join
+  abort "#{provider}: missing format gate" unless checks.match?(/cargo fmt\b[^;\n]*--check\b/)
+  clippy = checks.scan(/cargo clippy\b([^;\n]*)/).flatten
+  abort "#{provider}: missing Clippy gate" if clippy.empty?
+  clippy.each do |command|
+    flags, lints = command.split(/\s+--\s+/, 2)
+    missing = %w[--workspace --all-targets --all-features --no-deps] - Shellwords.split(flags)
+    abort "#{provider}: Clippy missing #{missing.join(' ')}" unless missing.empty?
+    args = lints.to_s.gsub(/-([DF])\s+/, '-\1').tr('_', '-')
+    abort "#{provider}: warnings must fail" unless args.match?(/(?:-D|--deny[ =])warnings\b/)
+    abort "#{provider}: unsafe must be forbidden" unless args.match?(/(?:-F|--forbid[ =])unsafe-code\b/)
+  end
 end
 puts 'macOS workflow triggers, test gates and packaging checks passed'

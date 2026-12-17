@@ -537,7 +537,7 @@ interactive() {
 
   # 5b. Claude docs — optionally tailor which .claude modules/agents/hooks the
   #     generated app gets. Only for a framework that ships a doc template
-  #     (phoenix/sinatra/zola); CLIs and libraries have none. The CD_SKIP_*
+  #     (services and Rust macOS apps). The CD_SKIP_*
   #     selections are exported so the scaffold/inject child processes honor
   #     them; left unset (the default), every module + agent + hook is included.
   local _docs_tmpl; _docs_tmpl="$(cd_template_dir "$fw")"

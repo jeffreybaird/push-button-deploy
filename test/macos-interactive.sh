@@ -18,8 +18,9 @@ awk '/^(abs_dir|interactive)\(\) \{/{copy=1} copy{print} /^}$/{copy=0}' "$ROOT/b
 ask_line() { IFS= read -r REPLY_VALUE <&3 || fail "unexpected prompt: $1"; }
 
 unset APP_TYPE LANGUAGE FRAMEWORK GIT_PROVIDER
-# Choose macOS, then accept the Rust, GitHub and directory defaults.
-answers=$'macos\n\n\n\n'
+# Choose macOS, accept the Rust, GitHub and directory defaults, keep all docs.
+defaults=$'macos\n\n\n\n'
+answers="${defaults}"$'n\n'
 if (interactive "$WORK/desk-notes" 3<<<"${answers}n") 2>"$WORK/cancel"; then
   fail 'continued after declining confirmation'
 fi
@@ -33,4 +34,13 @@ for approval in y ''; do
     [ "$INTERACTIVE_APP_DIR" = "$WORK/desk-notes" ]
   )
 done
+(
+  # Customize, decline networking, include audio capture, then approve.
+  interactive "$WORK/desk-notes" 3<<<"${defaults}"$'y\nn\ny\ny'
+  bash "$ROOT/scripts/new-rust-macos.sh" "$INTERACTIVE_APP_DIR"
+  [ ! -e "$INTERACTIVE_APP_DIR/.docs/network-services.md" ]
+  [ -s "$INTERACTIVE_APP_DIR/.docs/audio-capture.md" ]
+  [ -s "$INTERACTIVE_APP_DIR/.docs/rust-safety.md" ]
+  bash "$ROOT/agent-docs.sh" check "$INTERACTIVE_APP_DIR"
+)
 echo 'macOS interactive approval and cancellation passed'

@@ -42,9 +42,8 @@ claude-docs.sh — guided creation of an app's agent docs (CLAUDE.md + AGENTS.md
   ./claude-docs.sh [options] [app_dir]      app_dir defaults to .
 
 Options:
-  --framework, -f <name>   phoenix, sinatra, rails or zola. Inferred from the app's
-                           marker file (mix.exs / Gemfile / config.toml) when
-                           omitted; you are prompted if it can't be inferred
+  --framework, -f <name>   infer from app files when omitted, or prompt when unknown
+                           Rust macOS detection needs Cargo.toml and scripts/build-macos.sh
   --all                    include everything without prompting (needs no TTY)
   --help, -h               this message
 
@@ -119,7 +118,7 @@ if [ "$INCLUDE_ALL" -eq 0 ]; then
 fi
 
 # ---- values + recap ------------------------------------------------------------
-vals="$(cd_values_for "$FRAMEWORK" "$APP_DIR")"
+vals="$(cd_values_for "$FRAMEWORK" "$(abs_dir "$APP_DIR")")"
 MODVAL="${vals%%|*}"; APPVAL="${vals#*|}"
 
 printf '\n' >&2

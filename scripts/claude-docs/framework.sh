@@ -7,7 +7,7 @@ cd_camelize() {
 
 # ---- framework <-> template (only the roots that exist today) -------------------
 
-cd_frameworks() { printf 'phoenix sinatra rails zola react\n'; }
+cd_frameworks() { printf 'phoenix sinatra rails zola react rust-macos\n'; }
 
 cd_template_dir() { # $1 framework -> template root path (empty if unknown)
   case "$1" in
@@ -15,12 +15,16 @@ cd_template_dir() { # $1 framework -> template root path (empty if unknown)
     sinatra) printf '%s\n' "$CD_ROOT/app-template-ruby" ;;
     rails)   printf '%s\n' "$CD_ROOT/app-template-rails" ;;
     react)   printf '%s\n' "$CD_ROOT/app-template-react" ;;
+    rust-macos) printf '%s\n' "$CD_ROOT/app-template-rust-macos" ;;
     zola)    printf '%s\n' "$CD_ROOT/app-template-zola" ;;
   esac
 }
 
 # Guess the framework of an existing app from its marker file.
 cd_infer_framework() { # $1 dir -> framework or empty
+  if [ -f "$1/Cargo.toml" ] && [ -f "$1/scripts/build-macos.sh" ]; then
+    printf 'rust-macos\n'; return
+  fi
   [ -f "$1/mix.exs" ]     && { printf 'phoenix\n'; return; }
   [ -f "$1/config/application.rb" ] && { printf 'rails\n'; return; }
   [ -f "$1/Gemfile" ]     && { printf 'sinatra\n'; return; }
@@ -32,7 +36,7 @@ cd_infer_framework() { # $1 dir -> framework or empty
 }
 
 # The placeholder VALUES for an app: "MODVAL|APPVAL". Phoenix reads mix.exs when
-# present (via app-meta.sh); otherwise all three derive from the dir basename.
+# present (via app-meta.sh); otherwise derive names from the dir basename.
 cd_values_for() { # $1 framework, $2 app_dir
   local fw="$1" dir="$2" base name title
   base="$(basename "$dir")"
@@ -49,7 +53,7 @@ cd_values_for() { # $1 framework, $2 app_dir
     sinatra|rails)
       name="$(printf '%s' "$base" | tr '-' '_')"
       printf '%s|%s\n' "$(cd_camelize "$name")" "$name" ;;
-    zola|react)
+    zola|react|rust-macos)
       title="$(printf '%s' "$base" | tr '_-' '  ' | awk '{for(i=1;i<=NF;i++){$i=toupper(substr($i,1,1)) substr($i,2)}; print}')"
       printf '%s|%s\n' "$title" "$base" ;;
     *) fail "claude-docs: no value derivation for framework '$fw'" ;;

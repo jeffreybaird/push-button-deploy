@@ -13,6 +13,9 @@ import installer
 from repo_policies import REPO_POLICIES
 
 BASE = Path(__file__).resolve().parent
+# Both lifecycle rendering and release fingerprints use this template registry.
+TEMPLATES = {'phoenix': 'app-template', 'sinatra': 'app-template-ruby', 'rails': 'app-template-rails',
+             'zola': 'app-template-zola', 'react': 'app-template-react', 'rust-macos': 'app-template-rust-macos'}
 ACTIVATION_HELP = (
     'Native activation UNKNOWN: host trust and hook invocation remain unverified. '
     'File integrity and a successful apply do not verify native activation. '
@@ -47,7 +50,7 @@ def release_metadata():
     digest = hashlib.sha256()
     inputs = list(BASE.glob('*.py')) + [BASE / 'release.json', BASE / 'hook-diagnostics.md']
     bundle = BASE.parent.parent
-    for name in ('app-template', 'app-template-ruby', 'app-template-rails', 'app-template-zola', 'app-template-react'):
+    for name in TEMPLATES.values():
         template = bundle / name
         inputs.extend(p for p in template.rglob('*') if p.is_file() and
                       (p.name in ('CLAUDE.md', 'claude-docs.manifest') or

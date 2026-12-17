@@ -59,7 +59,9 @@ on a Mac with Xcode Command Line Tools and stable Rust installed.
 ```bash
 ./scripts/new-rust-macos.sh ~/src/desk-notes
 cd ~/src/desk-notes
-cargo test --locked
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --all-features --no-deps --locked -- -D warnings -F unsafe_code
+cargo test --workspace --locked
 bash scripts/build-macos.sh
 open dist/desk-notes.app
 ```
@@ -82,6 +84,22 @@ Gitea runner with [artifact action support](https://docs.gitea.com/runner/cache/
 enabled and its cache server reachable from the job.
 Limit it to trusted repositories because jobs run directly on the Mac.
 The generated Gitea workflow skips pull requests.
+
+### Rust build checks
+
+Fresh Mac apps forbid unsafe Rust in the Cargo package and binary crate.
+GitHub and Gitea run formatting and Clippy with a separate `-F unsafe_code`
+check before tests and packaging. Install the matching components locally with
+`rustup component add rustfmt clippy`. Third-party crates can use unsafe code
+internally. Review those dependencies and test any additional feature combinations.
+
+For an older app, [update the guidance](claude-docs.md#rust-macos-guidance).
+Merge `unsafe_code = "forbid"` into the `[lints.rust]` section of `Cargo.toml`
+and add `#![forbid(unsafe_code)]` to the top of the crate root. If the project
+inherits workspace lints, set the rule in `[workspace.lints.rust]` and check
+each member's inheritance. Review the provider template against your existing
+`ci.yml` and apply the checks above. Bootstrap refreshes that workflow on a
+full run and stages local changes. A guidance update alone never rewrites it.
 
 ## Selecting a type
 

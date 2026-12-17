@@ -60,7 +60,7 @@ class ReactSharedGuide(unittest.TestCase):
         bundle = self.work / 'bundle'
         bundle.mkdir()
         for name in ('scripts', 'app-template', 'app-template-ruby', 'app-template-rails',
-                     'app-template-zola', 'app-template-react'):
+                     'app-template-zola', 'app-template-react', 'app-template-rust-macos'):
             shutil.copytree(ROOT / name, bundle / name)
         for path in ROOT.glob('*.sh'):
             shutil.copy2(path, bundle / path.name)
